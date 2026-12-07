@@ -1,0 +1,75 @@
+# Render Blueprint for FSAD-PS40 OutcomeTrack
+# Dashboard -> New -> Blueprint -> pick this repo. Render reads this file and creates all three resources.
+# Values marked `sync: false` are asked for once when the Blueprint is created (they are never stored in git).
+
+databases:
+  - name: outcometrack-db
+    plan: free
+    region: oregon
+    databaseName: outcometrack
+    user: outcometrack
+
+services:
+  # ---------- Spring Boot API (Docker) ----------
+  - type: web
+    name: outcometrack-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: project-1 backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres
+      # application-postgres.properties builds the JDBC URL from these (internal connection, same region)
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: outcometrack-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: outcometrack-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: outcometrack-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: outcometrack-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: outcometrack-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@outcometrack.dev
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: APP_SEED_ENABLED
+        value: "true"
+      # Frontend origin, e.g. https://outcometrack-frontend.onrender.com (no trailing slash)
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: JAVA_OPTS
+        value: "-XX:MaxRAMPercentage=75"
+
+  # ---------- React (Vite) static site ----------
+  - type: web
+    name: outcometrack-frontend
+    runtime: static
+    rootDir: project-1 frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Backend URL + /api, e.g. https://outcometrack-backend.onrender.com/api (baked in at build time)
+      - key: VITE_API_BASE_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

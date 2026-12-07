@@ -1,0 +1,28 @@
+# Environment
+.env
+*.local
+
+# Backend (Maven / Java)
+target/
+*.class
+*.log
+.mvn/wrapper/maven-wrapper.jar
+
+# Eclipse / IntelliJ / VS Code
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+.idea/
+*.iml
+.vscode/
+
+# Frontend (Node / Vite)
+node_modules/
+dist/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
